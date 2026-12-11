@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rakesh D — Linux System Administrator | Chennai, India</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Space Grotesk', 'system-ui', 'sans-serif'],
+            display: ['Space Grotesk', 'Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#070709',
+            surface: '#0e0e13',
+            panel: '#13131a',
+            crimson: {
+              DEFAULT: '#c81e2b',
+              bright: '#ff2a3c',
+              soft: 'rgba(200, 30, 43, 0.16)',
+              border: 'rgba(255, 42, 60, 0.42)',
+            },
+          },
+          boxShadow: {
+            crimson: '0 0 36px -6px rgba(200, 30, 43, 0.55)',
+            card: '0 16px 42px -12px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Core dark obsidian backdrop & subtle crimson radial glow */
+    body {
+      background-color: #070709;
+      color: #f4f4f6;
+      font-family: 'Plus Jakarta Sans', 'Space Grotesk', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 76% 24%, rgba(200, 30, 43, 0.28) 0%, rgba(120, 10, 18, 0.12) 32%, transparent 60%),
+        radial-gradient(circle at 18% 72%, rgba(255, 42, 60, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 50% 100%, rgba(200, 30, 43, 0.12) 0%, transparent 55%);
+    }
+
+    .subtle-grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.13;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at center, #000 38%, transparent 86%);
+    }
+
+    /* Smooth scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070709;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #371015;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #c81e2b;
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-zinc-100 antialiased selection:bg-crimson selection:text-white">
+  <!-- Ambient Background & Fine Grid -->
+  <div class="ambient-glow" aria-hidden="true"></div>
+  <div class="subtle-grid" aria-hidden="true"></div>
+  <canvas id="emberCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
+
+  <!-- Toast Notification Banner (No alert() calls anywhere) -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 rounded-xl border border-crimson-border bg-panel/95 px-4 py-3 text-xs font-medium text-white shadow-crimson backdrop-blur-md"
+  >
+    <span class="h-2 w-2 rounded-full bg-crimson-bright"></span>
+    <span id="toastText">Copied</span>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-obsidian/85 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+      <a href="#top" class="flex items-center gap-3 rounded-lg focus:outline-none">
+        <span class="flex h-9 w-9 items-center justify-center rounded-lg border border-crimson-border bg-crimson-soft font-mono text-sm font-bold text-crimson-bright">
+          RD
+        </span>
+        <div>
+          <span class="font-display text-base font-bold tracking-wide text-white">Rakesh D</span>
+          <span class="hidden sm:block font-mono text-[10px] uppercase tracking-widest text-zinc-400">
+            Linux System Administrator • Chennai
+          </span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav aria-label="Main Navigation" class="hidden lg:flex items-center gap-6 text-xs font-semibold uppercase tracking-wider text-zinc-300">
+        <a href="#summary" class="transition hover:text-crimson-bright">Summary</a>
+        <a href="#experience" class="transition hover:text-crimson-bright">Experience</a>
+        <a href="#skills" class="transition hover:text-crimson-bright">Skills</a>
+        <a href="#achievements" class="transition hover:text-crimson-bright">Achievements</a>
+        <a href="#education" class="transition hover:text-crimson-bright">Education</a>
+        <a href="#contact" class="transition hover:text-crimson-bright">Contact</a>
+      </nav>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          onclick="triggerPhotoUpload()"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-crimson-border bg-crimson-soft px-3 py-2 font-mono text-xs font-medium text-white transition hover:bg-crimson hover:text-white"
+          title="Upload or replace portrait photo"
+        >
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>Photo</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="openPagesModal()"
+          class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 font-mono text-xs font-medium text-zinc-200 transition hover:border-crimson-border hover:text-white"
+        >
+          <span>GitHub Pages</span>
+        </button>
+
+        <a
+          href="#contact"
+          class="rounded-lg bg-crimson px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-crimson transition hover:bg-crimson-bright"
+        >
+          Hire Me
+        </a>
+
+        <button
+          type="button"
+          id="mobileToggle"
+          aria-label="Toggle Menu"
+          aria-expanded="false"
+          class="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-zinc-200 lg:hidden"
+        >
+          <svg id="iconHamburger" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <svg id="iconClose" class="hidden h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Menu -->
+    <div id="mobileDrawer" class="hidden border-t border-white/10 bg-surface/95 px-4 py-3 lg:hidden">
+      <div class="flex flex-col space-y-1 text-xs font-semibold uppercase tracking-wider text-zinc-300">
+        <a href="#summary" class="mobile-link rounded-lg px-3 py-2.5 hover:bg-white/5 hover:text-crimson-bright">Summary</a>
+        <a href="#experience" class="mobile-link rounded-lg px-3 py-2.5 hover:bg-white/5 hover:text-crimson-bright">Experience</a>
+        <a href="#skills" class="mobile-link rounded-lg px-3 py-2.5 hover:bg-white/5 hover:text-crimson-bright">Skills &amp; Competencies</a>
+        <a href="#achievements" class="mobile-link rounded-lg px-3 py-2.5 hover:bg-white/5 hover:text-crimson-bright">Key Achievements</a>
+        <a href="#education" class="mobile-link rounded-lg px-3 py-2.5 hover:bg-white/5 hover:text-crimson-bright">Certification &amp; Education</a>
+        <a href="#contact" class="mobile-link rounded-lg px-3 py-2.5 hover:bg-white/5 hover:text-crimson-bright">Contact</a>
+        <button
+          type="button"
+          onclick="openPagesModal()"
+          class="mt-1 rounded-lg border border-crimson-border bg-crimson-soft px-3 py-2.5 text-left font-mono text-crimson-bright"
+        >
+          GitHub Pages Hosting Guide →
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hidden File Input for Live Photo Upload -->
+  <input id="photoFileInput" type="file" accept="image/*" class="hidden" />
+
+  <main id="top" class="relative z-10">
+    <!-- HERO SECTION -->
+    <section class="mx-auto max-w-7xl px-4 pt-10 pb-14 sm:px-6 sm:pt-14 lg:px-8 lg:pt-16 lg:pb-20">
+      <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+        <!-- Left Hero Details -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="inline-flex flex-wrap items-center gap-2 rounded-full border border-crimson-border bg-crimson-soft px-3.5 py-1.5 font-mono text-xs text-zinc-100">
+            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            <span>LINUX SYSTEM ADMINISTRATOR</span>
+            <span class="text-zinc-500">•</span>
+            <span class="text-zinc-300">CHENNAI, TAMIL NADU</span>
+          </div>
+
+          <h1 class="font-display text-4xl font-bold tracking-tight text-white sm:text-6xl lg:text-6xl leading-[1.04]">
+            RAKESH <span class="text-crimson-bright">D</span>
+          </h1>
+
+          <p class="font-mono text-xs sm:text-sm text-zinc-300 leading-relaxed">
+            2+ Years Production Linux &amp; CloudOps • RHEL / CentOS / Ubuntu • AWS • VMware / KVM / OpenVZ • Ansible &amp; Shell
+          </p>
+
+          <p class="max-w-2xl text-sm sm:text-base leading-relaxed text-zinc-300">
+            Results-driven Linux System Administrator with 2+ years of hands-on experience managing <strong class="text-white">1200+ production servers</strong> across global regions (India, USA, UK, Canada, Europe, Singapore, China). Currently working at <strong class="text-white">Corent Technology</strong> in IT and CloudOps, building on prior experience at <strong class="text-white">PingServ Solutions LLP</strong>.
+          </p>
+
+          <!-- Interactive Contact & Metadata Bar -->
+          <div class="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2 font-mono text-xs">
+            <button
+              type="button"
+              onclick="copyText('8300382079', 'Phone copied')"
+              class="flex items-center justify-between rounded-xl border border-white/10 bg-surface/90 px-3.5 py-2.5 text-left text-zinc-200 transition hover:border-crimson-border hover:text-white"
+            >
+              <span><strong class="text-crimson-bright">TEL:</strong> 8300382079</span>
+              <span class="rounded bg-white/10 px-2 py-0.5 text-[10px] uppercase text-zinc-300">Copy</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="copyText('btechitrakesh@gmail.com', 'Email copied')"
+              class="flex items-center justify-between rounded-xl border border-white/10 bg-surface/90 px-3.5 py-2.5 text-left text-zinc-200 transition hover:border-crimson-border hover:text-white"
+            >
+              <span class="truncate"><strong class="text-crimson-bright">MAIL:</strong> btechitrakesh@gmail.com</span>
+              <span class="ml-2 shrink-0 rounded bg-white/10 px-2 py-0.5 text-[10px] uppercase text-zinc-300">Copy</span>
+            </button>
+
+            <div class="flex items-center justify-between rounded-xl border border-white/10 bg-surface/70 px-3.5 py-2.5 text-zinc-300">
+              <span><strong class="text-crimson-bright">BASE:</strong> Chennai, Tamil Nadu</span>
+            </div>
+
+            <div class="flex items-center justify-between rounded-xl border border-white/10 bg-surface/70 px-3.5 py-2.5 text-zinc-300">
+              <span><strong class="text-crimson-bright">LANG:</strong> Tamil, English</span>
+            </div>
+          </div>
+
+          <!-- Primary CTA Buttons -->
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <a
+              href="#experience"
+              class="inline-flex items-center justify-center rounded-xl bg-crimson px-5 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-crimson transition hover:bg-crimson-bright"
+            >
+              View Experience
+            </a>
+            <button
+              type="button"
+              onclick="triggerPhotoUpload()"
+              class="inline-flex items-center justify-center gap-2 rounded-xl border border-crimson-border bg-crimson-soft px-5 py-3 font-mono text-xs font-semibold text-white transition hover:bg-crimson"
+            >
+              <span>Upload / Fit Profile Photo</span>
+            </button>
+            <button
+              type="button"
+              onclick="openPagesModal()"
+              class="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/5 px-5 py-3 font-mono text-xs font-semibold text-zinc-200 transition hover:border-crimson-border hover:text-white"
+            >
+              Deploy on GitHub Pages
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Interactive Profile Photo & Dropzone Card -->
+        <div class="lg:col-span-5">
+          <div
+            id="photoDropZone"
+            class="relative rounded-2xl border border-crimson-border bg-gradient-to-b from-surface via-panel to-obsidian p-4 shadow-card transition"
+          >
+            <div class="mb-3 flex items-center justify-between font-mono text-[11px] text-zinc-400">
+              <span class="flex items-center gap-1.5 text-zinc-200">
+                <span class="h-2 w-2 rounded-full bg-crimson-bright"></span>
+                PROFILE PORTRAIT
+              </span>
+              <button
+                type="button"
+                onclick="triggerPhotoUpload()"
+                class="text-crimson-bright underline-offset-4 hover:underline"
+              >
+                Replace Image
+              </button>
+            </div>
+
+            <!-- Portrait Frame with Crimson Tone & Clean Fit -->
+            <div class="relative overflow-hidden rounded-xl border border-white/10 bg-black aspect-[4/5]">
+              <img
+                id="profilePortrait"
+                src="https://placehold.co/640x800/160709/ff2a3c?text=RAKESH+D%0A%0ADrop+or+Upload+Photo%0A(PXL_20260117_020209114.jpg)"
+                alt="Rakesh D — Linux System Administrator"
+                onerror="this.style.display='none'; document.getElementById('portraitFallback').classList.remove('hidden');"
+                class="h-full w-full object-cover object-top transition-transform duration-300"
+                style="filter: contrast(1.06) saturate(0.88) brightness(0.96);"
+              />
+
+              <!-- Clean SVG Portrait Placeholder if External Image Fails -->
+              <div
+                id="portraitFallback"
+                class="hidden flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-[#27090d] via-[#11080a] to-[#070709] p-6 text-center"
+              >
+                <svg class="h-24 w-24 text-crimson-bright/80" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="48" cy="34" r="16" />
+                  <path d="M18 82c0-15.5 13.4-26 30-26s30 10.5 30 26" stroke-linecap="round" />
+                </svg>
+                <p class="mt-3 font-display text-lg font-bold text-white">Rakesh D</p>
+                <p class="mt-1 font-mono text-xs text-zinc-400">Click "Upload Photo" to load your portrait</p>
+              </div>
+
+              <!-- Subtle Crimson Vignette Overlay for Cohesion -->
+              <div
+                class="pointer-events-none absolute inset-0"
+                style="background: radial-gradient(circle at 50% 25%, transparent 45%, rgba(7, 7, 9, 0.65) 100%), linear-gradient(to top, rgba(7,7,9,0.88) 0%, transparent 34%);"
+                aria-hidden="true"
+              ></div>
+
+              <!-- Bottom Frame Overlay -->
+              <div class="absolute inset-x-0 bottom-0 p-4">
+                <div class="flex items-end justify-between gap-2">
+                  <div>
+                    <p class="font-display text-base font-bold text-white">Rakesh D</p>
+                    <p class="font-mono text-[11px] text-zinc-300">Linux System Administrator • 99.99% Uptime</p>
+                  </div>
+                  <span class="rounded-md border border-crimson-border bg-crimson/25 px-2 py-1 font-mono text-[10px] font-semibold uppercase text-white">
+                    1200+ Servers
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subtle Framing Controls (Zoom & Reset) -->
+            <div class="mt-3.5 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 font-mono text-xs">
+              <label for="zoomRange" class="text-zinc-400 shrink-0">Zoom</label>
+              <input
+                id="zoomRange"
+                type="range"
+                min="1"
+                max="1.45"
+                step="0.05"
+                value="1"
+                class="w-full accent-[#ff2a3c] cursor-pointer"
+              />
+              <button
+                type="button"
+                onclick="resetPortraitFraming()"
+                class="shrink-0 text-[11px] text-zinc-400 hover:text-white"
+              >
+                Reset
+              </button>
+            </div>
+            <p class="mt-2 text-center font-mono text-[11px] text-zinc-400">
+              Tip: Drag &amp; drop a photo here or click <span class="text-crimson-bright">Photo</span> above.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KEY METRICS STRIP -->
+    <section aria-label="Key Metrics" class="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="reveal rounded-2xl border border-crimson-border bg-gradient-to-br from-crimson-soft via-surface to-obsidian p-5 shadow-card">
+          <p class="font-display text-3xl sm:text-4xl font-extrabold text-white">
+            99.99<span class="text-crimson-bright">%</span>
+          </p>
+          <p class="mt-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-crimson-bright">Uptime Maintained</p>
+          <p class="mt-1 text-xs text-zinc-400">Across production Linux &amp; Windows server fleets.</p>
+        </div>
+
+        <div class="reveal rounded-2xl border border-white/10 bg-gradient-to-br from-surface via-panel to-obsidian p-5 shadow-card">
+          <p class="font-display text-3xl sm:text-4xl font-extrabold text-white">
+            1200<span class="text-crimson-bright">+</span>
+          </p>
+          <p class="mt-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-crimson-bright">Production Servers</p>
+          <p class="mt-1 text-xs text-zinc-400">India, USA, UK, Canada, Europe, Singapore &amp; China.</p>
+        </div>
+
+        <div class="reveal rounded-2xl border border-white/10 bg-gradient-to-br from-surface via-panel to-obsidian p-5 shadow-card">
+          <p class="font-display text-3xl sm:text-4xl font-extrabold text-white">
+            100<span class="text-crimson-bright">+</span>
+          </p>
+          <p class="mt-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-crimson-bright">Daily Tickets Resolved</p>
+          <p class="mt-1 text-xs text-zinc-400">L1 &amp; L2 support via WHMCS &amp; ServiceNow within SLA.</p>
+        </div>
+
+        <div class="reveal rounded-2xl border border-crimson-border bg-gradient-to-br from-crimson-soft via-surface to-obsidian p-5 shadow-card">
+          <p class="font-display text-3xl sm:text-4xl font-extrabold text-white">
+            ~60<span class="text-crimson-bright">%</span>
+          </p>
+          <p class="mt-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-crimson-bright">Faster Incident Detection</p>
+          <p class="mt-1 text-xs text-zinc-400">Grafana + Prometheus alerting &amp; automated checks.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROFESSIONAL SUMMARY -->
+    <section id="summary" class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div class="reveal rounded-2xl border border-white/10 bg-surface/90 p-6 sm:p-8 shadow-card">
+        <p class="font-mono text-xs font-semibold uppercase tracking-widest text-crimson-bright">01 / PROFESSIONAL SUMMARY</p>
+        <h2 class="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-white">Infrastructure &amp; CloudOps Profile</h2>
+        <p class="mt-4 text-sm sm:text-base leading-relaxed text-zinc-300">
+          Results-driven Linux System Administrator with 2+ years of hands-on experience managing 1200+ production servers across global regions (India, USA, UK, Canada, Europe, Singapore, China). Currently working at Corent Technology in IT and CloudOps, building on prior experience at PingServ Solutions LLP. Expertise in RHEL/CentOS/Ubuntu administration, VMware/KVM/OpenVZ virtualization, AWS cloud services (EC2, S3, VPC, IAM, CloudWatch), performance tuning, DDoS mitigation, and 99.99% uptime maintenance. Proficient in Ansible automation, Shell scripting, and monitoring stacks (Grafana, Prometheus, UptimeKuma).
+        </p>
+      </div>
+    </section>
+
+    <!-- PROFESSIONAL EXPERIENCE -->
+    <section id="experience" class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div class="mb-8">
+        <p class="font-mono text-xs font-semibold uppercase tracking-widest text-crimson-bright">02 / PROFESSIONAL EXPERIENCE</p>
+        <h2 class="mt-1.5 font-display text-2xl sm:text-4xl font-bold text-white">Career &amp; Operations Track Record</h2>
+      </div>
+
+      <div class="space-y-6">
+        <!-- Corent Technology -->
+        <article class="reveal rounded-2xl border border-crimson-border bg-gradient-to-br from-surface via-panel to-obsidian p-6 sm:p-8 shadow-card">
+          <div class="flex flex-col justify-between gap-3 border-b border-white/10 pb-4 md:flex-row md:items-center">
+            <div>
+              <h3 class="font-display text-xl sm:text-2xl font-bold text-white">System Administrator - IT &amp; CloudOps</h3>
+              <p class="font-mono text-xs sm:text-sm text-crimson-bright">Corent Technology, Chennai</p>
+            </div>
+            <span class="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-1 font-mono text-xs font-semibold text-emerald-300">
+              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+              Jun 2026 - Present
+            </span>
+          </div>
+
+          <ul class="mt-5 grid grid-cols-1 gap-3 text-sm leading-relaxed text-zinc-300 md:grid-cols-2">
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Provisioned and managed virtual machines in VMware (vSphere/ESXi) — creation, resource allocation, snapshots, cloning, and decommissioning for internal and client environments.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Deployed, patched, and upgraded the company's own product across Linux and Windows environments, coordinating release rollouts with the development team.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Administered and maintained servers running both Linux (RHEL/CentOS/Ubuntu) and Windows Server, handling OS installation, configuration, and hardening.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Operated and maintained an on-premises mini data center, including physical server racking, cabling, power/cooling checks, and hardware troubleshooting.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Installed, configured, and updated software/applications and dependencies across production and staging servers as part of routine deployment cycles.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Performed regular patch management, security updates, and vulnerability remediation across the mixed OS environment.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Monitored server health and resource utilization (CPU, memory, disk, network) and proactively resolved performance bottlenecks.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Automated repetitive administration and deployment tasks using Shell scripting to reduce manual effort and deployment time, and coordinated with development and QA teams in CloudOps workflows.</span>
+            </li>
+          </ul>
+        </article>
+
+        <!-- PingServ Solutions LLP -->
+        <article class="reveal rounded-2xl border border-white/10 bg-gradient-to-br from-surface via-panel to-obsidian p-6 sm:p-8 shadow-card">
+          <div class="flex flex-col justify-between gap-3 border-b border-white/10 pb-4 md:flex-row md:items-center">
+            <div>
+              <h3 class="font-display text-xl sm:text-2xl font-bold text-white">System Administrator - Linux &amp; Windows</h3>
+              <p class="font-mono text-xs sm:text-sm text-crimson-bright">
+                PingServ Solutions LLP, Chennai • <span class="text-zinc-400">www.ping4support.com</span>
+              </p>
+            </div>
+            <span class="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 font-mono text-xs font-semibold text-zinc-300">
+              Sept 2024 - Jun 2026
+            </span>
+          </div>
+
+          <ul class="mt-5 grid grid-cols-1 gap-3 text-sm leading-relaxed text-zinc-300 md:grid-cols-2">
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Managed 1200+ production servers remotely across global regions (India, USA, UK, Canada, France, Germany, Singapore, Ireland, China) maintaining 99.99% uptime for Linux and Windows servers.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Handled 100+ L1 &amp; L2 support tickets daily using WHMCS, ensuring rapid incident resolution and SLA compliance.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Installed, configured, and upgraded RHEL, CentOS, AlmaLinux, Ubuntu &amp; Debian; performed regular patch management and OS upgrades.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Deployed and managed KVM and OpenVZ virtualization on dedicated servers, including VM provisioning, snapshots, and resource allocation.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Configured RAID arrays (RAID 0, 1, 5, 10) and performed LVM-based disk/file system management, disk resizing, and partition management.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Implemented automated backup solutions (rsync, tar, cPanel, Plesk, SolusVM) and deployed monitoring stack — Grafana, Prometheus, UptimeKuma &amp; Hetrix — for real-time alerting.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Secured servers using CSF firewall, iptables, SSH hardening, SELinux policies, and bandwidth/DDoS tracking via iftop and iptraf.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-crimson-bright"></span>
+              <span>Troubleshot critical issues (kernel panic, initramfs, GRUB rescue, disk failures) via IPMI &amp; KVM console; automated routine tasks with Shell scripts and cron jobs; managed users, groups, permissions &amp; SUDO across 1000+ Linux systems with Ansible and Git.</span>
+            </li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- TECHNICAL SKILLS & CORE COMPETENCIES -->
+    <section id="skills" class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p class="font-mono text-xs font-semibold uppercase tracking-widest text-crimson-bright">03 / TECHNICAL SKILLS &amp; COMPETENCIES</p>
+          <h2 class="mt-1.5 font-display text-2xl sm:text-4xl font-bold text-white">Systems Stack &amp; Capabilities</h2>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div id="skillFilters" class="flex flex-wrap gap-1.5 font-mono text-xs">
+          <button data-filter="all" class="skill-tab active rounded-lg bg-crimson px-3 py-1.5 font-semibold text-white">All (12)</button>
+          <button data-filter="infra" class="skill-tab rounded-lg border border-white/10 bg-surface px-3 py-1.5 text-zinc-300 hover:border-crimson-border">OS &amp; Cloud</button>
+          <button data-filter="ops" class="skill-tab rounded-lg border border-white/10 bg-surface px-3 py-1.5 text-zinc-300 hover:border-crimson-border">Virt, DevOps &amp; Monitor</button>
+          <button data-filter="sec" class="skill-tab rounded-lg border border-white/10 bg-surface px-3 py-1.5 text-zinc-300 hover:border-crimson-border">Security &amp; Storage</button>
+        </div>
+      </div>
+
+      <!-- 12 Structured Technical Skill Domains from Resume -->
+      <div id="skillsGrid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div data-cat="infra" class="skill-card reveal rounded-xl border border-white/10 bg-surface/90 p-5">
+          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-crimson-bright">Operating Systems</h3>
+          <p class="mt-2 text-sm text-zinc-200">RHEL 7/8, CentOS 7/8, AlmaLinux, Ubuntu, Debian, Windows Server 2008-2025</p>
+        </div>
+
+        <div data-cat="infra" class="skill-card reveal rounded-xl border border-white/10 bg-surface/90 p-5">
+          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-crimson-bright">Cloud Platforms</h3>
+          <p class="mt-2 text-sm text-zinc-200">AWS (EC2, S3, VPC, IAM, CloudWatch)</p>
+        </div>
+
+        <div data-cat="ops" class="skill-card reveal rounded-xl border border-white/10 bg-surface/90 p-5">
+          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-crimson-bright">Virtualization</h3>
+          <p class="mt-2 text-sm text-zinc-200">VMware (vSphere/ESXi), KVM, OpenVZ, SolusVM, Virtualizor</p>
+        </div>
+
+        <div data-cat="ops" class="skill-card reveal rounded-xl border border-white/10 bg-surface/90 p-5">
+          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-crimson-bright">DevOps &amp; Automation</h3>
+          <p class="mt-2 text-sm text-zinc-200">Ansible, Git, Shell Scripting, Cron Jobs</p>
+        </div>
+
+        <div data-cat="ops" class="skill-card reveal rounded-xl border border-white/10 bg-surface/90 p-5">
+          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-crimson-bright">Monitoring Tools</h3>
+          <p class="mt-2 text-sm text-zinc-200">Grafana, Prometheus, UptimeKuma, UptimeRobot, Hetrix</p>
+        </div>
+
+        <div data-cat="sec" class="skill-card reveal rounded-xl border border-white/10 bg-surface/90 p-5">
+          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-crimson-bright">Security</h3>
+          <p class="mt-2 text-sm text-zinc-200">CSF Firewall, iptables, SSH Hardening, SELinux, SUDO, RAID 0/1/5/10</p>
+        </div>
+
+        <div data-cat="ops" class="skill-card reveal rounded-xl border border-white/10 bg-surface/90 p-5">
+          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-crimson-bright">Control Panels</h3>
+          <p class="mt-2 text-sm text-zinc-200">cPanel/WHM, Plesk, SolusVM, Virtualizor</p>
+        </div>
+
+        <div data-cat="ops" class="skill-card reveal rounded-xl border border-white/10 bg-surface/90 p-5">
+          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-crimson-bright">Ticketing Systems</h3>
+          <p class="mt-2 text-sm text-zinc-200">WHMCS, ServiceNow</p>
+        </div>
+
+        <div data-cat="sec" class="skill-card reveal rounded-xl border border-white/10 bg-surface/90 p-5">
+          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-crimson-bright">Networking</h3>
+          <p class="mt-2 text-sm text-zinc-200">TCP/IP, UDP, HTTP/HTTPS, SMTP, ICMP, DNS, FTP, DHCP</p>
+        </div>
+
+        <div data-cat="sec" class="skill-card reveal rounded-xl border border-white/10 bg-surface/90 p-5">
+          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-crimson-bright">Storage &amp; FS</h3>
+          <p class="mt-2 text-sm text-zinc-200">LVM, NFS, FTP, rsync, tar, Disk Resizing, Partition Management</p>
+        </div>
+
+        <div data-cat="infra" class="skill-card reveal rounded-xl border border-white/10 bg-surface/90 p-5">
+          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-crimson-bright">Data Center Ops</h3>
+          <p class="mt-2 text-sm text-zinc-200">Mini data center management, hardware/rack maintenance, software deployment</p>
+        </div>
+
+        <div data-cat="infra" class="skill-card reveal rounded-xl border border-white/10 bg-surface/90 p-5">
+          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-crimson-bright">Performance &amp; Packages</h3>
+          <p class="mt-2 text-sm text-zinc-200">top, htop, vmstat, iostat, iftop, iptraf • yum, dnf, apt, rpm</p>
+        </div>
+      </div>
+
+      <!-- Core Competencies Matrix (All 24 items from Resume) -->
+      <div class="reveal mt-8 rounded-2xl border border-white/10 bg-surface/80 p-6">
+        <h3 class="font-mono text-xs font-bold uppercase tracking-widest text-zinc-300">Core Competencies</h3>
+        <div class="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 font-mono text-xs text-zinc-200">
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Linux Administration</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ AWS Cloud Services</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Kernel Troubleshooting</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Shell Scripting</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ VMware Virtualization</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Server Performance Tuning</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ RAID Configuration</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ LVM Management</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Ansible Automation</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Grafana / Prometheus</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Network Security (CSF/iptables)</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Incident Management</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ cPanel / Plesk Admin</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ WHMCS / ServiceNow</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ DDoS Mitigation</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Patch Management</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Backup &amp; Recovery</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ User &amp; Group Administration</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ SELinux</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Log Analysis</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Data Center Operations</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Product Deployment</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Windows Server Admin</div>
+          <div class="rounded-lg border border-white/5 bg-black/40 px-3 py-2">✓ Software Installation</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KEY ACHIEVEMENTS -->
+    <section id="achievements" class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div class="mb-8">
+        <p class="font-mono text-xs font-semibold uppercase tracking-widest text-crimson-bright">04 / KEY ACHIEVEMENTS</p>
+        <h2 class="mt-1.5 font-display text-2xl sm:text-4xl font-bold text-white">Measurable Reliability Outcomes</h2>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="reveal rounded-xl border border-crimson-border bg-surface/90 p-5 text-sm text-zinc-200">
+          Managed 1200+ servers globally with zero critical SLA breaches, maintaining 99.99% uptime.
+        </div>
+        <div class="reveal rounded-xl border border-white/10 bg-surface/90 p-5 text-sm text-zinc-200">
+          Resolved 100+ daily tickets (L1/L2) with consistently high customer satisfaction ratings.
+        </div>
+        <div class="reveal rounded-xl border border-white/10 bg-surface/90 p-5 text-sm text-zinc-200">
+          Automated backup validation for all production servers, reducing manual effort by ~40%.
+        </div>
+        <div class="reveal rounded-xl border border-crimson-border bg-surface/90 p-5 text-sm text-zinc-200">
+          Deployed Grafana + Prometheus monitoring stack, reducing mean time to detect (MTTD) incidents by ~60%.
+        </div>
+        <div class="reveal rounded-xl border border-white/10 bg-surface/90 p-5 text-sm text-zinc-200">
+          Implemented SSH hardening &amp; CSF firewall policies across 1000+ Linux systems, significantly reducing attack surface.
+        </div>
+        <div class="reveal rounded-xl border border-white/10 bg-surface/90 p-5 text-sm text-zinc-200">
+          Supported 10+ global regions with 24/7 remote server management expertise and contributed to in-house product deployment and patching workflows across Linux and Windows environments at Corent Technology.
+        </div>
+      </div>
+    </section>
+
+    <!-- CERTIFICATION & EDUCATION -->
+    <section id="education" class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <!-- Certifications -->
+        <div class="reveal rounded-2xl border border-crimson-border bg-gradient-to-br from-surface via-panel to-obsidian p-6 sm:p-8 shadow-card">
+          <p class="font-mono text-xs font-semibold uppercase tracking-widest text-crimson-bright">05 / CERTIFICATIONS</p>
+          <h2 class="mt-2 font-display text-2xl font-bold text-white">AWS &amp; DevOps Certification</h2>
+          <p class="mt-3 text-sm leading-relaxed text-zinc-300">
+            Validated foundation in AWS cloud infrastructure (EC2, S3, VPC, IAM, CloudWatch), Linux server operations, and automated deployment workflows.
+          </p>
+        </div>
+
+        <!-- Education -->
+        <div class="reveal rounded-2xl border border-white/10 bg-gradient-to-br from-surface via-panel to-obsidian p-6 sm:p-8 shadow-card">
+          <p class="font-mono text-xs font-semibold uppercase tracking-widest text-crimson-bright">06 / EDUCATION</p>
+          <h2 class="mt-2 font-display text-2xl font-bold text-white">B.Tech - Information Technology</h2>
+          <p class="mt-1.5 font-mono text-xs sm:text-sm text-zinc-200">E.G.S. Pillay Engineering College, Nagapattinam</p>
+          <p class="mt-1 font-mono text-xs text-zinc-400">Graduated: 2023</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT & GITHUB PAGES DEPLOYMENT BAR -->
+    <section id="contact" class="mx-auto max-w-7xl px-4 pt-8 pb-16 sm:px-6 lg:px-8">
+      <div class="reveal rounded-2xl border border-crimson-border bg-gradient-to-r from-crimson-soft via-surface to-obsidian p-6 sm:p-8 shadow-card">
+        <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div class="space-y-2">
+            <p class="font-mono text-xs font-semibold uppercase tracking-widest text-crimson-bright">DIRECT CONTACT • CHENNAI, INDIA</p>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Get In Touch With Rakesh D</h2>
+            <p class="text-sm text-zinc-300">
+              Phone: <span class="font-mono text-white">8300382079</span> • Email: <span class="font-mono text-white">btechitrakesh@gmail.com</span> • Languages: Tamil, English
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onclick="copyText('btechitrakesh@gmail.com', 'Email copied')"
+              class="rounded-xl bg-crimson px-5 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-crimson transition hover:bg-crimson-bright"
+            >
+              Copy Email
+            </button>
+            <button
+              type="button"
+              onclick="copyText('8300382079', 'Phone copied')"
+              class="rounded-xl border border-white/15 bg-black/50 px-5 py-3 font-mono text-xs font-semibold text-white transition hover:border-crimson-border"
+            >
+              Copy Phone
+            </button>
+            <button
+              type="button"
+              onclick="openPagesModal()"
+              class="rounded-xl border border-crimson-border bg-crimson-soft px-5 py-3 font-mono text-xs font-semibold text-white transition hover:bg-crimson"
+            >
+              GitHub Pages Setup
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 border-t border-white/10 bg-surface/90 py-6">
+    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-center font-mono text-xs text-zinc-400 sm:flex-row sm:text-left sm:px-6 lg:px-8">
+      <span>Rakesh D • Linux System Administrator • Chennai, Tamil Nadu</span>
+      <button type="button" onclick="openPagesModal()" class="text-crimson-bright hover:underline">
+        Host on GitHub Pages →
+      </button>
+    </div>
+  </footer>
+
+  <!-- GitHub Pages Hosting Guide Modal -->
+  <div
+    id="pagesModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pagesModalTitle"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+  >
+    <div class="w-full max-w-xl rounded-2xl border border-crimson-border bg-panel p-6 shadow-crimson sm:p-7">
+      <div class="flex items-center justify-between border-b border-white/10 pb-4">
+        <div>
+          <span class="font-mono text-[11px] uppercase tracking-widest text-crimson-bright">DEPLOYMENT GUIDE</span>
+          <h3 id="pagesModalTitle" class="mt-0.5 font-display text-xl font-bold text-white">Host This Resume on GitHub Pages</h3>
+        </div>
+        <button
+          type="button"
+          onclick="closePagesModal()"
+          aria-label="Close modal"
+          class="rounded-lg border border-white/15 p-2 text-zinc-300 hover:border-crimson-border hover:text-white"
+        >
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <ol class="mt-4 space-y-3 text-sm text-zinc-300 list-decimal list-inside">
+        <li>Create a repository on GitHub (for example, <code class="rounded bg-black/60 px-1.5 py-0.5 font-mono text-xs text-crimson-bright">rakesh-resume</code> or <code class="rounded bg-black/60 px-1.5 py-0.5 font-mono text-xs text-crimson-bright">&lt;username&gt;.github.io</code>).</li>
+        <li>Save this file as <code class="rounded bg-black/60 px-1.5 py-0.5 font-mono text-xs text-white">index.html</code> (and optionally place your edited portrait photo in the repo as <code class="rounded bg-black/60 px-1.5 py-0.5 font-mono text-xs text-white">photo.jpg</code>).</li>
+        <li>Push to your Git repository:</li>
+      </ol>
+
+      <div class="mt-3 rounded-xl border border-white/10 bg-black/75 p-3.5 font-mono text-xs text-zinc-200 overflow-x-auto">
+        <pre>git init
+git add index.html
+git commit -m "Add Linux System Administrator resume"
+git branch -M main
+git remote add origin https://github.com/&lt;your-username&gt;/&lt;repo-name&gt;.git
+git push -u origin main</pre>
+      </div>
+
+      <p class="mt-3 text-xs text-zinc-400">
+        4. On GitHub, go to <strong class="text-zinc-200">Settings → Pages</strong>, select <strong class="text-zinc-200">Deploy from a branch</strong> → <strong class="text-zinc-200">main</strong> / <strong class="text-zinc-200">/ (root)</strong>, and save. Your live link will appear within a minute.
+      </p>
+
+      <div class="mt-6 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onclick="copyText('git add index.html && git commit -m \"Add resume\" && git push -u origin main', 'Git commands copied')"
+          class="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 font-mono text-xs font-semibold text-white hover:border-crimson-border"
+        >
+          Copy Git Commands
+        </button>
+        <button
+          type="button"
+          onclick="closePagesModal()"
+          class="rounded-xl bg-crimson px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-crimson hover:bg-crimson-bright"
+        >
+          Got It
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Toast notification helper
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toastText');
+      if (!toast || !text) return;
+      text.textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2400);
+    }
+
+    // Copy helper with fallback for restricted iframes
+    function copyText(value, label) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(value)
+            .then(() => showToast(`${label}: ${value}`))
+            .catch(() => fallbackCopy(value, label));
+        } else {
+          fallbackCopy(value, label);
+        }
+      } catch (e) {
+        fallbackCopy(value, label);
+      }
+    }
+
+    function fallbackCopy(value, label) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = value;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`${label}: ${value}`);
+      } catch (err) {
+        showToast(value);
+      }
+    }
+
+    // Photo Upload, Drag & Drop, and Framing Controls
+    const photoInput = document.getElementById('photoFileInput');
+    const portraitImg = document.getElementById('profilePortrait');
+    const portraitFallback = document.getElementById('portraitFallback');
+    const zoomRange = document.getElementById('zoomRange');
+    const dropZone = document.getElementById('photoDropZone');
+
+    function triggerPhotoUpload() {
+      if (photoInput) photoInput.click();
+    }
+
+    function applyPortraitFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Please select a valid image file (JPG, PNG, WEBP).');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (portraitImg && event.target && typeof event.target.result === 'string') {
+          portraitFallback.classList.add('hidden');
+          portraitImg.style.display = 'block';
+          portraitImg.src = event.target.result;
+          resetPortraitFraming();
+          showToast('Portrait updated for your resume.');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    if (photoInput) {
+      photoInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) applyPortraitFile(file);
+      });
+    }
+
+    if (zoomRange && portraitImg) {
+      zoomRange.addEventListener('input', (e) => {
+        const scale = parseFloat(e.target.value) || 1;
+        portraitImg.style.transform = `scale(${scale})`;
+      });
+    }
+
+    function resetPortraitFraming() {
+      if (zoomRange) zoomRange.value = '1';
+      if (portraitImg) portraitImg.style.transform = 'scale(1)';
+    }
+
+    if (dropZone) {
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.add('ring-2', 'ring-[#ff2a3c]');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('ring-2', 'ring-[#ff2a3c]');
+        });
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+          applyPortraitFile(files[0]);
+        }
+      });
+    }
+
+    // Skill Category Filter Tabs
+    const filterButtons = document.querySelectorAll('.skill-tab');
+    const skillCards = document.querySelectorAll('.skill-card');
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const filter = btn.getAttribute('data-filter');
+        filterButtons.forEach((b) => {
+          b.classList.remove('bg-crimson', 'text-white', 'font-semibold', 'active');
+          b.classList.add('border', 'border-white/10', 'bg-surface', 'text-zinc-300');
+        });
+        btn.classList.remove('border', 'border-white/10', 'bg-surface', 'text-zinc-300');
+        btn.classList.add('bg-crimson', 'text-white', 'font-semibold', 'active');
+
+        skillCards.forEach((card) => {
+          const cat = card.getAttribute('data-cat');
+          if (filter === 'all' || cat === filter) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
+
+    // GitHub Pages Modal Controls
+    function openPagesModal() {
+      const modal = document.getElementById('pagesModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closePagesModal() {
+      const modal = document.getElementById('pagesModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closePagesModal();
+    });
+
+    const pagesModalEl = document.getElementById('pagesModal');
+    if (pagesModalEl) {
+      pagesModalEl.addEventListener('click', (e) => {
+        if (e.target === pagesModalEl) closePagesModal();
+      });
+    }
+
+    // Mobile Menu Drawer Toggle
+    const mobileToggle = document.getElementById('mobileToggle');
+    const mobileDrawer = document.getElementById('mobileDrawer');
+    const iconHamburger = document.getElementById('iconHamburger');
+    const iconClose = document.getElementById('iconClose');
+
+    if (mobileToggle && mobileDrawer) {
+      mobileToggle.addEventListener('click', () => {
+        const expanded = mobileToggle.getAttribute('aria-expanded') === 'true';
+        mobileToggle.setAttribute('aria-expanded', String(!expanded));
+        mobileDrawer.classList.toggle('hidden');
+        iconHamburger.classList.toggle('hidden');
+        iconClose.classList.toggle('hidden');
+      });
+
+      document.querySelectorAll('.mobile-link').forEach((link) => {
+        link.addEventListener('click', () => {
+          mobileDrawer.classList.add('hidden');
+          mobileToggle.setAttribute('aria-expanded', 'false');
+          iconHamburger.classList.remove('hidden');
+          iconClose.classList.add('hidden');
+        });
+      });
+    }
+
+    // Scroll Reveal Observer
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08 }
+    );
+
+    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+
+    // Subtle Crimson Ember Canvas
+    const emberCanvas = document.getElementById('emberCanvas');
+    const eCtx = emberCanvas ? emberCanvas.getContext('2d') : null;
+    let embers = [];
+
+    function resizeEmbers() {
+      if (!emberCanvas) return;
+      emberCanvas.width = window.innerWidth;
+      emberCanvas.height = window.innerHeight;
+    }
+
+    function initEmbers() {
+      if (!emberCanvas) return;
+      const total = Math.min(34, Math.floor((emberCanvas.width * emberCanvas.height) / 45000));
+      embers = Array.from({ length: Math.max(14, total) }, () => ({
+        x: Math.random() * emberCanvas.width,
+        y: Math.random() * emberCanvas.height,
+        r: Math.random() * 1.8 + 0.6,
+        vy: Math.random() * 0.35 + 0.12,
+        vx: (Math.random() - 0.5) * 0.2,
+        a: Math.random() * 0.45 + 0.12,
+      }));
+    }
+
+    function drawEmbers() {
+      if (!eCtx || !emberCanvas) return;
+      eCtx.clearRect(0, 0, emberCanvas.width, emberCanvas.height);
+      for (const m of embers) {
+        m.y -= m.vy;
+        m.x += m.vx;
+        if (m.y < -8) m.y = emberCanvas.height + 8;
+        if (m.x < -8) m.x = emberCanvas.width + 8;
+        if (m.x > emberCanvas.width + 8) m.x = -8;
+        eCtx.beginPath();
+        eCtx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        eCtx.fillStyle = `rgba(255, 42, 60, ${m.a})`;
+        eCtx.fill();
+      }
+      requestAnimationFrame(drawEmbers);
+    }
+
+    window.addEventListener('load', () => {
+      resizeEmbers();
+      initEmbers();
+      drawEmbers();
+    });
+
+    window.addEventListener('resize', () => {
+      resizeEmbers();
+      initEmbers();
+    });
+  </script>
+</body>
+</html>
